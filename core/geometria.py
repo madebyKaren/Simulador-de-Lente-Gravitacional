@@ -1,4 +1,4 @@
-"""Geometria de raios de uma lente pontual, em coordenadas comóveis."""
+"""Geometria de raios (lente pontual ou SIS), em coordenadas comóveis."""
 from dataclasses import dataclass
 import numpy as np
 
@@ -16,6 +16,32 @@ def imagens_pontuais(beta, theta_e, amostras_anel=12):
     externo = (modulo + raiz) / 2
     interno = -2 * theta_e**2 / (modulo + raiz)
     return np.outer((externo, interno), beta / modulo)
+
+
+def imagens_sis(beta, theta_e, amostras_anel=12):
+    """Soluções de beta = theta - theta_E theta/|theta| (Esfera Isotérmica Singular).
+
+    |beta| = 0          -> anel de raio theta_E
+    |beta| < theta_E    -> duas imagens: theta+ = beta + theta_E e
+                           theta- = beta - theta_E (lado oposto da lente)
+    |beta| >= theta_E   -> apenas uma imagem, theta+ = beta + theta_E
+    """
+    beta = np.asarray(beta, dtype=float)
+    modulo = np.linalg.norm(beta)
+    if modulo < 1e-15:
+        angulos = np.linspace(0, 2 * np.pi, amostras_anel, endpoint=False)
+        return theta_e * np.column_stack((np.cos(angulos), np.sin(angulos)))
+    direcao = beta / modulo
+    if modulo < theta_e:
+        return np.outer((modulo + theta_e, modulo - theta_e), direcao)
+    return np.outer((modulo + theta_e,), direcao)
+
+
+def imagens(beta, theta_e, modelo="pontual", amostras_anel=12):
+    """Posições das imagens para o modelo de massa selecionado."""
+    if modelo == "sis":
+        return imagens_sis(beta, theta_e, amostras_anel)
+    return imagens_pontuais(beta, theta_e, amostras_anel)
 
 
 @dataclass
@@ -49,9 +75,10 @@ def calcular_geometria(simulador, fonte_x, fonte_y, sigma, observador_x=0, obser
     angulos = np.linspace(0, 2 * np.pi, 8, endpoint=False)
     borda = fonte + sigma * np.column_stack((np.cos(angulos), np.sin(angulos)))
     pontos = np.vstack((fonte, borda))
+    modelo = getattr(simulador, "modelo", "pontual")
     raios, centrais = [], []
     for indice, ponto in enumerate(pontos):
-        for theta in imagens_pontuais(ponto + paralaxe, simulador.theta_E):
+        for theta in imagens(ponto + paralaxe, simulador.theta_E, modelo):
             impacto = (1 - fracao) * observador + fracao * theta
             raios.append(((0, *ponto), (1 - fracao, *impacto), (1, *observador)))
             centrais.append(indice == 0)

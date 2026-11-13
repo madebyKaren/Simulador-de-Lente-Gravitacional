@@ -1,6 +1,6 @@
 from astropy.cosmology import FlatLambdaCDM
 
-# Cosmologia (Plank 2018)
+# Cosmologia (Planck 2018)
 cosmo = FlatLambdaCDM(H0=67.4, Om0=0.315)
 
 def calcular_distancia(z_l, z_s):

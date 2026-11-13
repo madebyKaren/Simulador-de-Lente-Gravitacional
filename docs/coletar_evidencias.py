@@ -28,7 +28,7 @@ nominal = float(s.theta_E / arcsec)
 m = MotorRenderizacao(800,800,10)
 j = JanelaSimulador(m,s,0,0,.2*arcsec)
 g = j.diagrama.geometria
-packages = ["numpy","astropy","pyqtgraph","PyQt6","scipy","numba"]
+packages = ["numpy","astropy","pyqtgraph","PyQt6","matplotlib"]
 data = {
     "data":date.today().isoformat(), "python":sys.version, "kernel":platform.release(),
     "versoes":{p:versao(p) for p in packages},
@@ -71,7 +71,8 @@ for _ in range(20):
 data["UI_atualizar_sem_pintura"]={"mediana_ms":float(np.median(tempos)),"p95_ms":float(np.percentile(tempos,95))}
 for name in ["main.py","core/cosmologia.py","core/equacoes.py","core/geometria.py",
              "render/gerador_fonte.py","render/ray_tracing.py","ui/janela.py","ui/diagrama.py",
-             "tests/test_visualizacoes.py","tests/test_plataforma.py","requeriments.txt"]:
+             "tests/test_visualizacoes.py","tests/test_plataforma.py","tests/test_sis.py",
+             "requirements.txt"]:
     p=ROOT/name
     item={"sha256":hashlib.sha256(p.read_bytes()).hexdigest()}
     if p.suffix==".py":

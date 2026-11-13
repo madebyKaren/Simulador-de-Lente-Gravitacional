@@ -29,6 +29,8 @@ def main():
     Z_FONTE = 2.0               # Redshift da Fonte
     FOV_ARCSEC = 10.0           # Campo de visão em arco-segundos
     SIGMA_ARCSEC = 0.2          # Tamanho da fonte luminosa
+    SIGMA_V_KM_S = 250.0        # Dispersão de velocidades da SIS (km/s)
+    MODELO_INICIAL = "pontual"  # "pontual" (massa pontual) ou "sis"
 
     # Conversão de Sigma para radianos para o motor de renderização
     SIGMA_RAD = SIGMA_ARCSEC * (np.pi / (180.0 * 3600.0))
@@ -38,7 +40,8 @@ def main():
     POS_INICIAL_Y = 0.0 * (np.pi / (180.0 * 3600.0))
 
     # Inicialização dos Módulos Core
-    simulador = SimuladorLente(MASSA_GALAXIA, Z_LENTE, Z_FONTE)
+    simulador = SimuladorLente(MASSA_GALAXIA, Z_LENTE, Z_FONTE,
+                               modelo=MODELO_INICIAL, sigma_v=SIGMA_V_KM_S)
 
     # Resolução interna de 800x800 para garantir FPS estável na CPU
     motor = MotorRenderizacao(largura=800, altura=800, fov_arco_segundos=FOV_ARCSEC)

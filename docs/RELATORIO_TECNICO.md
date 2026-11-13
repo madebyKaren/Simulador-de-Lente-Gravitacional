@@ -6,6 +6,8 @@
 **Método:** leitura dos módulos e testes; execução de 13 testes; coleta de parâmetros, versões, hashes e tempos; consulta à documentação técnica primária.  
 **Escopo:** explicar a implementação atual, suas equações, escolhas visuais e limites. A produção deste relatório não modifica os módulos do simulador.
 
+> **Atualização de 27/10/2026.** Este relatório descreve a versão de setembro, que tinha apenas a lente de massa pontual. Depois dele, foram adicionados: o modelo de **Esfera Isotérmica Singular (SIS)**, com seletor de modelo e controle da dispersão de velocidades σᵥ na interface (`core/equacoes.py`, `core/geometria.py`, `ui/janela.py`); 17 testes do modelo SIS (`tests/test_sis.py`, total de 30 testes); os procedimentos de medição (`docs/medicoes.py`) e a geração dos gráficos (`docs/gerar_graficos.py`); e o arquivo `requirements.txt` (antes `requeriments.txt`). Ver o `README.md`.
+
 ## 1. O que o programa faz
 
 O programa é uma aplicação desktop didática de lente gravitacional. Calcula como uma fonte luminosa circular gaussiana seria vista através de uma lente de massa pontual. A janela combina uma imagem calculada, à esquerda, com um esquema de propagação da luz, à direita.

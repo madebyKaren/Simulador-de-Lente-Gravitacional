@@ -7,7 +7,7 @@ def perfil_gaussiano(beta_x, beta_y, centro_x, centro_y, sigma, intensidade_max=
     beta_y -> Matriz Y do plano da fonte (pós-deflexão)
     centro_x -> Coordenada X real da fonte
     centro_y -> Coordenada Y real da fonte
-    sigman -> Tamanho da fonte
+    sigma -> Tamanho da fonte
     return -> Matriz 2D com os valores de pixel (0 a intensidade_max)
     '''
 

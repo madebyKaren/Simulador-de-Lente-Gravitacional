@@ -3,15 +3,18 @@ import pyqtgraph as pg
 from PyQt6.QtCore import Qt, QSignalBlocker, QTimer
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (
-    QFormLayout, QGroupBox, QHBoxLayout, QLabel, QMainWindow,
+    QComboBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QMainWindow,
     QPushButton, QSlider, QVBoxLayout, QWidget,
 )
+from core.equacoes import MODELO_PONTUAL, MODELO_SIS
 from core.geometria import calcular_geometria
 from ui.diagrama import DiagramaRaios
 from ui.tema import TEMA_AZUL, TEMA_INFRAVERMELHO
 
 MASSA_SOLAR_KG = 1.989e30
 RAD_PARA_ARCSEC = 180.0 * 3600.0 / np.pi
+# Faixa do controle de dispersão de velocidades da SIS (km/s, passo de 1 km/s)
+SIGMA_V_MIN, SIGMA_V_MAX = 150, 400
 
 
 class JanelaSimulador(QMainWindow):
@@ -24,6 +27,7 @@ class JanelaSimulador(QMainWindow):
         self.escala_sigma = 1e-8
         self.escala_observador = 0.5  # kpc comóveis por passo
         self.modo_infravermelho = False
+        self.linhas = {}
         self.setWindowTitle("Simulador de Lente Gravitacional - Ray Tracing")
         self.resize(1440, 900)
         self.setMinimumSize(960, 660)
@@ -89,8 +93,20 @@ class JanelaSimulador(QMainWindow):
 
         grupo_lente = QGroupBox("Lente gravitacional")
         form_lente = QFormLayout(grupo_lente)
+        self.form_lente = form_lente
+        self.combo_modelo = QComboBox()
+        self.combo_modelo.addItem("Massa pontual", MODELO_PONTUAL)
+        self.combo_modelo.addItem("Esfera Isotérmica Singular (SIS)", MODELO_SIS)
+        self.combo_modelo.setCurrentIndex(self.combo_modelo.findData(simulador.modelo))
+        self.combo_modelo.setAccessibleName("Modelo de massa")
+        self.combo_modelo.currentIndexChanged.connect(self.alterar_modelo)
+        form_lente.addRow("Modelo:", self.combo_modelo)
         self.slider_massa = self.criar_slider(10, 500, round(simulador.M / (1e10 * MASSA_SOLAR_KG)))
         self.valor_massa = self.adicionar_controle(form_lente, "Massa:", self.slider_massa)
+        self.slider_sigma_v = self.criar_slider(
+            SIGMA_V_MIN, SIGMA_V_MAX,
+            int(np.clip(round(simulador.sigma_v), SIGMA_V_MIN, SIGMA_V_MAX)))
+        self.valor_sigma_v = self.adicionar_controle(form_lente, "Dispersão σᵥ:", self.slider_sigma_v)
         self.valor_einstein = QLabel()
         form_lente.addRow("Raio de Einstein:", self.valor_einstein)
         self.botao_alinhar = QPushButton("Alinhar · formar anel")
@@ -109,6 +125,7 @@ class JanelaSimulador(QMainWindow):
         form_observador.addRow(obs_nota)
         controles.addWidget(grupo_observador, stretch=1)
 
+        self.atualizar_visibilidade_modelo()
         self.aplicar_tema()
         self.atualizar_render()
 
@@ -156,6 +173,7 @@ class JanelaSimulador(QMainWindow):
         linha.addWidget(valor)
         layout.addRow(titulo, linha)
         slider.setAccessibleName(titulo.rstrip(":"))
+        self.linhas[slider] = linha
         return valor
 
     def agendar_render(self):
@@ -168,6 +186,16 @@ class JanelaSimulador(QMainWindow):
             with QSignalBlocker(slider):
                 slider.setValue(0)
         self.atualizar_render()
+
+    def alterar_modelo(self, _indice=None):
+        # Massa pontual usa a massa M; a SIS usa a dispersão de velocidades.
+        self.atualizar_visibilidade_modelo()
+        self.atualizar_render()
+
+    def atualizar_visibilidade_modelo(self):
+        sis = self.combo_modelo.currentData() == MODELO_SIS
+        self.form_lente.setRowVisible(self.linhas[self.slider_massa], not sis)
+        self.form_lente.setRowVisible(self.linhas[self.slider_sigma_v], sis)
 
     def alternar_modo(self, infravermelho):
         self.modo_infravermelho = infravermelho
@@ -193,7 +221,11 @@ class JanelaSimulador(QMainWindow):
         obs_x = self.slider_obs_x.value() * self.escala_observador
         obs_y = self.slider_obs_y.value() * self.escala_observador
         self.sigma = self.slider_sigma.value() * self.escala_sigma
-        self.simulador.atualizar_parametros(massa_lente=self.slider_massa.value() * 1e10 * MASSA_SOLAR_KG)
+        self.simulador.atualizar_parametros(
+            massa_lente=self.slider_massa.value() * 1e10 * MASSA_SOLAR_KG,
+            sigma_v=float(self.slider_sigma_v.value()),
+            modelo=self.combo_modelo.currentData(),
+        )
         geometria = calcular_geometria(self.simulador, pos_x, pos_y, self.sigma, obs_x, obs_y)
         self.frame = self.motor.renderizar_frame(self.simulador, *geometria.beta_efetivo, self.sigma)
         self.frame_telescopio = self.motor.renderizar_telescopio(self.simulador, self.frame)
@@ -205,4 +237,5 @@ class JanelaSimulador(QMainWindow):
         self.valor_obs_x.setText(f"{obs_x:.1f} kpc")
         self.valor_obs_y.setText(f"{obs_y:.1f} kpc")
         self.valor_massa.setText(f"{self.slider_massa.value()} × 10¹⁰ M☉")
+        self.valor_sigma_v.setText(f"{self.slider_sigma_v.value()} km/s")
         self.valor_einstein.setText(f"{self.simulador.theta_E * RAD_PARA_ARCSEC:.2f} arcsec")
