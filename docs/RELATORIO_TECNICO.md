@@ -563,7 +563,7 @@ O arquivo requeriments.txt está em UTF-16 e declara:
 | PyQt6_sip | 13.11.1 |
 | pyqtgraph | 0.14.0 |
 | PyYAML | 6.0.3 |
-| scipy | 1.17.1 |
+| scipy | 1.18.1 |
 
 Ferramentas que assumirem UTF-8 podem interpretar mal esse arquivo. Há divergências entre os pins e o ambiente usado, especialmente Astropy, NumPy e SciPy.
 

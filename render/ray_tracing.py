@@ -31,6 +31,8 @@ class MotorRenderizacao:
         estrelas = rng.random((altura, largura)) > 0.9996
         self.fundo[estrelas] += rng.uniform(25, 95, (estrelas.sum(), 1))
         self.raio = np.hypot(self.theta_x, self.theta_y)
+        # Pixel exatamente no centro da lente (só existe com resolução ímpar)
+        self.centro_singular = self.raio == 0
 
 
     def renderizar_frame(self, simulador: SimuladorLente, pos_fonte_x, pos_fonte_y, sigma_fonte):
@@ -44,6 +46,13 @@ class MotorRenderizacao:
 
         # Amostragem de brilho: Calcula a intensidade luminosa nos pontos deformados
         imagem_renderizada = perfil_gaussiano(beta_x, beta_y, pos_fonte_x, pos_fonte_y, sigma_fonte)
+
+        # O centro da lente é singular nos dois modelos: a deflexão não tem
+        # direção definida em theta = 0 e o tratamento numérico leva esse pixel
+        # a beta = 0, acendendo-o quando a fonte está alinhada. Os raios vizinhos
+        # chegam longe da fonte (massa pontual) ou perto de |beta| = theta_E (SIS),
+        # então o pixel central é apagado. Com resolução par, a máscara é vazia.
+        imagem_renderizada[self.centro_singular] = 0
 
         return imagem_renderizada
 

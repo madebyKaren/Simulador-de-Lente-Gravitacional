@@ -118,7 +118,8 @@ if evid.exists():
     ax.plot(px, [b["p95_ms"] for b in bench], "s--", label="Percentil 95")
     for b, x in zip(bench, px):
         ax.annotate(f"{b['resolucao']}×{b['resolucao']}", (x, b["mediana_ms"]),
-                    textcoords="offset points", xytext=(4, -14), fontsize=9)
+                    textcoords="offset points", xytext=(0, -20), ha="center", fontsize=9)
+    ax.margins(x=0.15, y=0.15)   # folga para os rótulos não tocarem as bordas
     ax.set_xlabel("Número de pixels (milhões)")
     ax.set_ylabel("Tempo por quadro (ms)")
     ax.legend(); virgula(ax)
